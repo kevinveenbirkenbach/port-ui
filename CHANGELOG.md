@@ -1,5 +1,38 @@
 # Changelog
 
+## [3.0.0] - 2026-12-30
+
+Breaking:
+
+* Dashboard: *dashboard.view* is required, one of *wall*, *calm*, *workspace*
+
+Added:
+
+* Dashboard: three views to switch in the toolbar; the browser remembers it
+* Tiles: tiles of different sizes; two or more always fill whole rows
+* Start page: a greeting, the search and six apps, favourites first
+* Workspace: favourites, recently used and every app grouped by its folder
+* Theming: CSS properties for the colours and the radius of the tiles
+* Translations: the new interface strings in all 183 languages
+
+Fixed:
+
+* Phones: pages use the width of the screen instead of a shrunk desktop page
+* Favourites: the keyboard focus stays on the star after a click on it
+
+Version jumps:
+
+* Image: Python 3.15 and Node 26
+* Libraries: jQuery 4.1.0, Bootstrap 5.3.9, Bootstrap Icons 1.13.2
+
+Upgrade notes:
+
+* Config with a *dashboard* section: add *view: wall* below it
+
+Contributors:
+
+* [Kevin Veen-Birkenbach](https://veen.world): dashboard views, updates
+
 ## [2.3.0] - 2026-11-04
 
 Added:
