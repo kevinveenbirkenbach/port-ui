@@ -155,6 +155,7 @@ dashboard:
         - slug: chat
           name: Chat
   new_days: 14                   # optional: "New" badge window for card.added
+  view: wall                     # first view of a visitor: wall, calm or workspace
 cards:
   - title: Matrix                # the existing card keys stay as they are
     id: web-app-matrix           # stable id: favourites, recent list, chips
@@ -176,6 +177,22 @@ With the section present the page gains:
   a tile/list toggle, all kept in `localStorage`;
 * a chip slot in the bottom corner of every card with an `id`, filled by the
   host page through the chip API below.
+
+#### Views
+
+`view` is required since 3.0.0. Visitors switch between three views in the
+toolbar, and the browser remembers the choice:
+
+- **Tiles** (`wall`): tiles of different sizes; two or more always fill
+  whole rows.
+- **Start page** (`calm`): a greeting, the search and six applications,
+  favourites and recently used ones first.
+- **Workspace** (`workspace`): favourites, recently used applications and every
+  application grouped by its folder.
+
+Restyle the tiles through the custom properties `--portui-tile-1` to
+`--portui-tile-3`, `--portui-tile-ink`, `--portui-tile-big`,
+`--portui-tile-big-ink` and `--portui-tile-radius`.
 
 #### Chip API
 

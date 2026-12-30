@@ -21,7 +21,11 @@ FOLDERS = [
 
 def config(**dashboard_section):
     return {
-        "dashboard": {"folders": copy.deepcopy(FOLDERS), **dashboard_section},
+        "dashboard": {
+            "folders": copy.deepcopy(FOLDERS),
+            "view": "wall",
+            **dashboard_section,
+        },
         "cards": [
             {
                 "title": "Nextcloud",
@@ -86,6 +90,12 @@ class TestValidate(unittest.TestCase):
     def test_new_days_must_be_positive(self):
         with self.assertRaisesRegex(ValueError, "new_days"):
             dashboard.validate(config(new_days=0))
+
+    def test_an_unknown_or_missing_view_is_rejected(self):
+        for view in ("carousel", None):
+            with self.subTest(view=view):
+                with self.assertRaisesRegex(ValueError, "dashboard.view"):
+                    dashboard.validate(config(view=view))
 
     def test_an_unparsable_added_date_is_rejected(self):
         broken = config()
@@ -173,7 +183,15 @@ class TestBuild(unittest.TestCase):
         self.assertIsNone(client["cards"][2]["key"])
         self.assertEqual(client["new_days"], 14)
         self.assertEqual(client["folders"]["office/cloud"]["parent"], "office")
-        self.assertEqual(set(client), {"folder_view", "folders", "cards", "new_days"})
+        self.assertEqual(
+            set(client), {"folder_view", "view", "folders", "cards", "new_days"}
+        )
+
+    def test_the_chosen_view_reaches_page_and_browser(self):
+        model = self.build(config(view="calm"))
+
+        self.assertEqual(model["view"], "calm")
+        self.assertEqual(model["client"]["view"], "calm")
 
     def test_a_yaml_date_becomes_an_iso_string(self):
         source = config()

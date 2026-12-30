@@ -56,8 +56,12 @@ UI_STRINGS = (
     "Running",
     "Search applications",
     "Sign in",
+    "Start page",
+    "Tiles",
     "Unknown",
     "Warning",
+    "What would you like to do?",
+    "Workspace",
 )
 
 _catalogs: dict[str, dict[str, str]] = {}

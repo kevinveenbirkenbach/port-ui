@@ -3,6 +3,7 @@
     <head>
         <title>{{platform.titel}}</title>
         <meta charset="utf-8" >
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <link
             rel="icon"
             type="image/x-icon"
@@ -90,7 +91,7 @@
             'fullwidth',
             'fullscreen',
             'iframe',
-        ] + (['frame', 'chips', 'search', 'dashboard'] if dashboard else []) %}
+        ] + (['frame', 'chips', 'search', 'views', 'dashboard'] if dashboard else []) %}
         <script src="{{ url_for('static', filename='js/' ~ name ~ '.js') }}"></script>
         {% endfor %}
     </body>

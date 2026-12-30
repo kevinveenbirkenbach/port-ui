@@ -242,6 +242,7 @@ dashboard:
     icon:
       class: fa-solid fa-box-archive
   new_days: 14
+  view: wall
 
 cards:
 - icon:

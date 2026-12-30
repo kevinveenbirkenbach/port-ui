@@ -8,8 +8,8 @@
   const data = JSON.parse(block.textContent);
   const RECENT_LIMIT = 8;
   const DAY = 86400000;
-  const ROW_CLASSES = ['col-12', 'col-md-6', 'col-lg-3'];
   const POSITION = 'portuiPosition';
+  const views = window.portuiViews;
 
   function storage(kind) {
     try {
@@ -52,6 +52,8 @@
   }
 
   let listView = local ? local.getItem('portui.density') === 'list' : false;
+  let view = local && views.names.includes(local.getItem('portui.view')) ? local.getItem('portui.view') : data.view;
+
 
   function position() {
     const state = window.history.state;
@@ -196,30 +198,6 @@
     return holder ? data.cards[Number(holder.dataset.portuiCard)] : null;
   }
 
-  function cloneRow(dashboard, selector, keys) {
-    const section = dashboard.querySelector(selector);
-    const grid = section.querySelector('.portui-grid');
-    const clones = [];
-    keys.forEach((key) => {
-      const position = data.cards.findIndex((card) => card.key === key);
-      const original = dashboard.querySelector(`.portui-main > [data-portui-card="${position}"]`);
-      if (position < 0 || !original) {
-        return;
-      }
-      const clone = original.cloneNode(true);
-      clone.hidden = false;
-      clone.style.order = '';
-      clone.className = clone.className
-        .split(/\s+/)
-        .filter((name) => !/^col-/.test(name))
-        .concat(ROW_CLASSES)
-        .join(' ');
-      clones.push(clone);
-    });
-    grid.replaceChildren(...clones);
-    return clones.length;
-  }
-
   function isNew(card, now) {
     if (!card.added || !data.new_days) {
       return false;
@@ -279,13 +257,29 @@
     const atTop = !folder && !searching;
     const favourites = readList('portui.favourites');
     const recent = readList('portui.recent');
+    const calm = atTop && view === 'calm';
+    const groups = atTop && view === 'workspace';
+    dashboard.querySelector('.portui-calm').hidden = !calm;
+    dashboard.querySelector('.portui-groups').hidden = !groups;
+    dashboard.querySelector('.portui-main').hidden = calm || groups;
+    if (calm) {
+      views.renderCalm(dashboard, [...favourites, ...recent]);
+    }
+    if (groups) {
+      views.renderGroups(dashboard);
+    }
     dashboard.querySelector('.portui-favourites').hidden =
-      !atTop || cloneRow(dashboard, '.portui-favourites', favourites) === 0;
+      !atTop || calm || views.cloneRow(dashboard, '.portui-favourites', favourites) === 0;
     dashboard.querySelector('.portui-recent').hidden =
-      !atTop || cloneRow(dashboard, '.portui-recent', recent) === 0;
+      !atTop || calm || views.cloneRow(dashboard, '.portui-recent', recent) === 0;
     dashboard.querySelector('.portui-empty').hidden = !searching || hits.length > 0;
 
     dashboard.classList.toggle('portui-list', listView);
+    views.names.forEach((name) => dashboard.classList.toggle(`portui-view-${name}`, name === view));
+    dashboard.querySelectorAll('.portui-views [data-portui-view]').forEach((button) => {
+      button.setAttribute('aria-pressed', button.dataset.portuiView === view ? 'true' : 'false');
+    });
+    views.sizeTiles(dashboard, !listView && !searching);
     dashboard.querySelector('.portui-density').setAttribute('aria-pressed', listView ? 'true' : 'false');
 
     decorate(dashboard, favourites);
@@ -302,6 +296,15 @@
     }
     if (window.portuiFrameUpdate) {
       window.portuiFrameUpdate();
+    }
+  }
+
+  function focusStar(area, place) {
+    const star = [area, root()]
+      .map((box) => box.querySelector(`[data-portui-card="${place}"] .portui-star`))
+      .find(Boolean);
+    if (star) {
+      star.focus();
     }
   }
 
@@ -337,13 +340,26 @@
       event.preventDefault();
       const card = cardOf(target);
       if (card) {
+        const area = target.closest('.portui-groups, .portui-calm, .portui-favourites, .portui-recent, .portui-main');
         toggleFavourite(card);
+        focusStar(area, data.cards.indexOf(card));
       }
       return;
     }
     if (target.closest('.portui-recent-clear')) {
       writeList('portui.recent', []);
       render();
+      return;
+    }
+    const choice = target.closest('[data-portui-view]');
+    if (choice) {
+      view = choice.dataset.portuiView;
+      store('portui.view', view);
+      navigate('', '');
+      return;
+    }
+    if (target.closest('.portui-calm-search')) {
+      document.getElementById('portui-search').focus();
       return;
     }
     if (target.closest('.portui-density')) {
@@ -375,6 +391,7 @@
   });
 
   document.addEventListener('portui:restored', render);
+  views.onColumnsChange(render);
 
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.jQuery) {
     window.jQuery.fx.off = true;

@@ -66,6 +66,7 @@ DASHBOARD = {
         }
     ],
     "new_days": 14,
+    "view": "wall",
 }
 
 
