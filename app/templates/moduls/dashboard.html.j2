@@ -1,4 +1,4 @@
-<div id="portui-dashboard" class="portui-dashboard">
+<div id="portui-dashboard" class="portui-dashboard portui-view-{{ dashboard.view }}">
   <div class="portui-toolbar">
     {% if dashboard.folder_view %}
     <div class="btn-group btn-group-sm portui-history" role="group">
@@ -18,10 +18,29 @@
       </ol>
     </nav>
     {% endif %}
+    <div class="btn-group btn-group-sm portui-views" role="group" aria-label="{{ t('Options') }}">
+      {% for name, label, icon in [
+          ('calm', 'Start page', 'fa-house-chimney'),
+          ('wall', 'Tiles', 'fa-table-cells-large'),
+          ('workspace', 'Workspace', 'fa-table-columns'),
+      ] %}
+      <button type="button" class="btn btn-light" data-portui-view="{{ name }}" aria-pressed="{{ 'true' if name == dashboard.view else 'false' }}" aria-label="{{ t(label) }}" title="{{ t(label) }}">
+        <i class="fa-solid {{ icon }}" aria-hidden="true"></i>
+      </button>
+      {% endfor %}
+    </div>
     <button type="button" class="btn btn-light btn-sm portui-density" aria-pressed="false" aria-label="{{ t('List view') }}" title="{{ t('List view') }}">
       <i class="fa-solid fa-list" aria-hidden="true"></i>
     </button>
   </div>
+  <section class="portui-calm" hidden>
+    <h2>{{ t('What would you like to do?') }}</h2>
+    <button type="button" class="btn btn-light portui-calm-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> {{ t('Search applications') }}
+    </button>
+    <div class="row portui-grid"></div>
+    <button type="button" class="btn btn-primary" data-portui-view="wall">{{ t('Applications') }}</button>
+  </section>
   <section class="portui-section portui-favourites" hidden>
     <h2 class="portui-section-title"><i class="fa-solid fa-star" aria-hidden="true"></i> {{ t('Favourites') }}</h2>
     <div class="row portui-grid portui-row"></div>
@@ -35,6 +54,7 @@
     </h2>
     <div class="row portui-grid portui-row"></div>
   </section>
+  <div class="portui-groups" hidden></div>
   <p class="portui-empty" hidden>{{ t('No applications found') }}</p>
   <div class="row portui-grid portui-main">
     {% for folder in dashboard.folders %}

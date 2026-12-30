@@ -4,6 +4,7 @@ import datetime
 import re
 
 SLUG = re.compile(r"^[a-z0-9-]+$")
+VIEWS = ("wall", "calm", "workspace")
 
 
 def walk(folders, parent):
@@ -59,6 +60,36 @@ def _positive_number(section, key, what):
         raise ValueError(f"{what}.{key} must be a positive number")
 
 
+def _new_id(value, ids, what):
+    if not isinstance(value, str):
+        raise ValueError(f"{what}.id must be a string")
+    if value in ids:
+        raise ValueError(f"{what}.id {value!r} is used twice")
+
+
+def _validate_cards(cards, paths):
+    """Raise ``ValueError`` when a card carries a bad dashboard field.
+
+    Args:
+        cards: the list of card mappings.
+        paths: known folder paths, or None while the folder view is off.
+    """
+    ids = set()
+    for index, card in enumerate(cards):
+        what = f"cards[{index}]"
+        if "id" in card:
+            _new_id(card["id"], ids, what)
+            ids.add(card["id"])
+        if "tags" in card:
+            _string_list(card["tags"], f"{what}.tags")
+        if "added" in card:
+            _iso_date(card["added"], f"{what}.added")
+        if "folders" in card and paths is not None:
+            for path in _string_list(card["folders"], f"{what}.folders"):
+                if path not in paths:
+                    raise ValueError(f"{what}.folders names unknown folder {path!r}")
+
+
 def validate(config):
     """Raise ``ValueError`` when the ``dashboard`` section or its card fields are bad.
 
@@ -78,26 +109,15 @@ def validate(config):
                 raise ValueError(f"dashboard folder path {path!r} is defined twice")
             paths.add(path)
 
+    if section.get("view") not in VIEWS:
+        raise ValueError(
+            f"set dashboard.view in config.yaml to one of: {', '.join(VIEWS)}"
+        )
+
     if "new_days" in section:
         _positive_number(section, "new_days", "dashboard")
 
-    ids = set()
-    for index, card in enumerate(config["cards"]):
-        what = f"cards[{index}]"
-        if "id" in card:
-            if not isinstance(card["id"], str):
-                raise ValueError(f"{what}.id must be a string")
-            if card["id"] in ids:
-                raise ValueError(f"{what}.id {card['id']!r} is used twice")
-            ids.add(card["id"])
-        if "tags" in card:
-            _string_list(card["tags"], f"{what}.tags")
-        if "added" in card:
-            _iso_date(card["added"], f"{what}.added")
-        if "folders" in card and "folders" in section:
-            for path in _string_list(card["folders"], f"{what}.folders"):
-                if path not in paths:
-                    raise ValueError(f"{what}.folders names unknown folder {path!r}")
+    _validate_cards(config["cards"], paths if "folders" in section else None)
 
 
 def _prefixes(path):
@@ -122,6 +142,28 @@ def locate(model, requested):
     return requested, [(prefix, names[prefix]) for prefix in _prefixes(requested)]
 
 
+def _folder_models(section, english):
+    """Return the folder view models keyed by path.
+
+    Args:
+        section: the translated ``dashboard`` section.
+        english: the same section untranslated.
+    """
+    folders = {}
+    pairs = zip(walk(section["folders"], ""), walk(english["folders"], ""))
+    for (path, parent, folder), (_, _, folder_en) in pairs:
+        folders[path] = {
+            "path": path,
+            "parent": parent,
+            "name": folder["name"],
+            "name_en": folder_en["name"],
+            "description": folder.get("description"),
+            "icon": (folder.get("icon") or {}).get("class"),
+            "members": set(),
+        }
+    return folders
+
+
 def build(translated, source):
     """Return the dashboard view model, or None when there is no ``dashboard`` section.
 
@@ -135,19 +177,7 @@ def build(translated, source):
     english = source["dashboard"]
     folder_view = "folders" in section
 
-    folders = {}
-    if folder_view:
-        pairs = zip(walk(section["folders"], ""), walk(english["folders"], ""))
-        for (path, parent, folder), (_, _, folder_en) in pairs:
-            folders[path] = {
-                "path": path,
-                "parent": parent,
-                "name": folder["name"],
-                "name_en": folder_en["name"],
-                "description": folder.get("description"),
-                "icon": (folder.get("icon") or {}).get("class"),
-                "members": set(),
-            }
+    folders = _folder_models(section, english) if folder_view else {}
 
     cards = []
     for index, (card, card_en) in enumerate(zip(translated["cards"], source["cards"])):
@@ -184,10 +214,12 @@ def build(translated, source):
 
     return {
         "folder_view": folder_view,
+        "view": section["view"],
         "folders": visible,
         "cards": cards,
         "client": {
             "folder_view": folder_view,
+            "view": section["view"],
             "folders": {
                 folder["path"]: {
                     "name": folder["name"],
